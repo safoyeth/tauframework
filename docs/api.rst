@@ -31,6 +31,17 @@
    :members:
    :undoc-members:
 
+Уровень 2: Составные поля ввода и навигация
+-------------------------------------------
+
+.. automodule:: tau.widgets.inputs
+   :members:
+   :undoc-members:
+
+.. automodule:: tau.widgets.navigation
+   :members:
+   :undoc-members:
+
 Слой 1: TauDecorator
 --------------------
 

@@ -41,6 +41,8 @@ from tau.inspector.inspector import TauComponentBlueprint, TauInspector, TauSign
 from tau.widgets.atoms import TauBadge, TauButton, TauChip, TauIconButton, TauSlider, TauSwitch
 from tau.widgets.combinators import TauButtonPanel
 from tau.widgets.foundation import TauDivider, TauLabel, TauSurface
+from tau.widgets.inputs import TauPasswordField, TauSearchField, TauSelectField, TauTextField
+from tau.widgets.navigation import TauTabsWithBadges
 
 
 class TauStudioWindow(QMainWindow):
@@ -48,7 +50,7 @@ class TauStudioWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Tau Studio — Песочница и генератор tau-framework (Уровень 1)")
+        self.setWindowTitle("Tau Studio — Песочница и генератор tau-framework (Уровень 2)")
         self.resize(1240, 820)
         self.engine = TauThemeEngine.instance()
 
@@ -57,18 +59,22 @@ class TauStudioWindow(QMainWindow):
         root.setContentsMargins(14, 12, 14, 12)
         root.setSpacing(10)
 
-        # Верхняя панель (быстрое переключение дизайн-системы, темы и ссылка на гайдлайн)
+        # Верхняя панель (быстрое переключение дизайн-системы, темы, звука и ссылка на гайдлайн)
         header = TauSurface(central, elevation="elevated")
         hl = QHBoxLayout(header)
         hl.setContentsMargins(14, 10, 14, 10)
         title = TauLabel("Tau Studio", header, role="h2")
-        subtitle = TauLabel("7 слоёв | Уровень 0 + Уровень 1 (Атомы и комбинатор)", header, role="caption", muted=True)
+        subtitle = TauLabel("7 слоёв | Уровень 0 + Уровень 1 + Уровень 2 (MUI Inputs и TauTabsWithBadges)", header, role="caption", muted=True)
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
         title_box.addWidget(title)
         title_box.addWidget(subtitle)
         hl.addLayout(title_box)
         hl.addStretch()
+
+        self.sound_switch = TauSwitch(header, checked=TauSoundEngine.instance().enabled, sound="")
+        self.sound_switch.toggled.connect(self._on_sound_toggled)
+        self.sound_lbl = TauLabel("Звук: ВКЛ", header, role="body2", muted=True)
 
         self.ds_combo = QComboBox(header)
         for ds_id, ds in BUILTIN_DESIGN_SYSTEMS.items():
@@ -83,6 +89,9 @@ class TauStudioWindow(QMainWindow):
         self.btn_guideline = TauButton("Гайдлайн", header, icon_name="fa5s.external-link-alt", size="sm")
         self.btn_guideline.clicked.connect(self._open_current_guideline)
 
+        hl.addWidget(self.sound_lbl)
+        hl.addWidget(self.sound_switch)
+        hl.addSpacing(10)
         hl.addWidget(TauLabel("Дизайн-система:", header, role="body2", muted=True))
         hl.addWidget(self.ds_combo)
         hl.addWidget(self.mode_combo)
@@ -109,6 +118,10 @@ class TauStudioWindow(QMainWindow):
         self.engine.apply_theme(self.engine.current_theme)
         self._refresh_theme_controls()
         self._refresh_xray()
+
+    def _on_sound_toggled(self, enabled: bool) -> None:
+        TauSoundEngine.instance().enabled = bool(enabled)
+        self.sound_lbl.setText(f"Звук: {'ВКЛ' if enabled else 'ВЫКЛ'}")
 
     def _open_current_guideline(self) -> None:
         ds = BUILTIN_DESIGN_SYSTEMS.get(self.engine.current_theme.design_system)
@@ -147,9 +160,10 @@ class TauStudioWindow(QMainWindow):
         row2.addWidget(TauButton("Small", card_btn, variant="accent", size="sm"))
         row2.addWidget(TauButton("Medium", card_btn, variant="accent", size="md"))
         row2.addWidget(TauButton("Large", card_btn, variant="accent", size="lg"))
-        ib1 = TauIconButton("fa5s.star", card_btn, active_icon_name="fa5s.heart", variant="accent", shape="round", tooltip="Переключить иконку")
+        row2.addWidget(TauButton("+", card_btn, variant="accent", shape="round"))
+        ib1 = TauIconButton("fa5s.star", card_btn, active_icon_name="fa5s.heart", variant="info", shape="round", tooltip="Круглая кнопка-иконка")
         ib1.clicked.connect(lambda: ib1.set_active(not ib1.is_active()))
-        ib2 = TauIconButton("fa5s.cog", card_btn, variant="default", shape="square", tooltip="Настройки")
+        ib2 = TauIconButton("fa5s.cog", card_btn, variant="default", shape="square", tooltip="Квадратная кнопка-иконка")
         row2.addWidget(ib1)
         row2.addWidget(ib2)
         row2.addStretch()
@@ -201,6 +215,44 @@ class TauStudioWindow(QMainWindow):
         srow.addWidget(sl_lbl)
         cl.addLayout(srow)
         lay.addWidget(card_ctrl)
+
+        # Секция 4: Уровень 2 — Составные поля ввода MUI
+        card_inp = TauSurface(holder)
+        il = QVBoxLayout(card_inp)
+        il.setContentsMargins(14, 14, 14, 14)
+        il.setSpacing(10)
+        il.addWidget(TauLabel("Уровень 2: Поля ввода MUI (TauTextField, TauSearchField, TauPasswordField, TauSelectField)", card_inp, role="h3"))
+        irow1 = QHBoxLayout()
+        tf_email = TauTextField("Email (Outlined + Regex)", card_inp, placeholder="user@example.com", start_icon="fa5s.envelope", helper_text="Проверка через TauInspector.validator", clearable=True)
+        tf_email.set_validator_regex(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", "Введите корректный email")
+        tf_search = TauSearchField("Поиск (MUI Search Input)", card_inp, placeholder="Поиск по номеру, пациенту или МО...")
+        tf_pwd = TauPasswordField("Пароль (Filled)", card_inp, field_variant="filled")
+        irow1.addWidget(tf_email, 1)
+        irow1.addWidget(tf_search, 1)
+        irow1.addWidget(tf_pwd, 1)
+        il.addLayout(irow1)
+
+        irow2 = QHBoxLayout()
+        tf_std = TauTextField("Примечание (Standard)", card_inp, placeholder="Нижняя линия в стиле MUI Standard", field_variant="standard")
+        sel = TauSelectField("Профиль (TauSelectField)", ["Анестезиология", "Хирургия", "Травматология", "Неврология"], card_inp, helper_text="Выбор из списка")
+        irow2.addWidget(tf_std, 1)
+        irow2.addWidget(sel, 1)
+        il.addLayout(irow2)
+        lay.addWidget(card_inp)
+
+        # Секция 5: Уровень 2 — TauTabsWithBadges
+        card_tabs = TauSurface(holder)
+        tl = QVBoxLayout(card_tabs)
+        tl.setContentsMargins(14, 14, 14, 14)
+        tl.addWidget(TauLabel("Уровень 2: TauTabsWithBadges (вкладки с реактивными бейджами)", card_tabs, role="h3"))
+        demo_tabs = TauTabsWithBadges(card_tabs, badge_layout="horizontal")
+        demo_tabs.setMaximumHeight(130)
+        t0 = demo_tabs.add_tau_tab(TauLabel("Оперативный мониторинг: бейджи экстренных и неотложных запросов.", demo_tabs, role="body2"), "Мониторинг", icon_name="fa5s.bell")
+        t1 = demo_tabs.add_tau_tab(TauLabel("Контроль по номерам: активные запросы на контроле.", demo_tabs, role="body2"), "Контроль", icon_name="fa5s.list")
+        demo_tabs.set_tab_badges(t0, [("urg", 2, "error", "pill"), ("nrm", 5, "warning", "pill")], hide_zero=False)
+        demo_tabs.set_tab_badges(t1, [("ctrl", 7, "accent", "pill")], hide_zero=False)
+        tl.addWidget(demo_tabs)
+        lay.addWidget(card_tabs)
 
         lay.addStretch()
         scroll.setWidget(holder)
@@ -615,6 +667,10 @@ class TauStudioWindow(QMainWindow):
         self.gen_kind.addItems(["atom", "combinator", "window", "dialog"])
         self.gen_base = QComboBox(left)
         self.gen_base.addItems(["QPushButton", "QLineEdit", "QSlider", "QFrame", "QWidget", "QDialog", "QTabWidget"])
+        self.gen_variant = QComboBox(left)
+        self.gen_variant.addItems(["default", "accent", "success", "warning", "error", "info"])
+        self.gen_shape = QComboBox(left)
+        self.gen_shape.addItems(["rect", "pill", "square", "round"])
         self.gen_signals = QLineEdit("state_changed:bool", left)
 
         self.chk_dec = QCheckBox("TauDecorator", left); self.chk_dec.setChecked(True)
@@ -626,6 +682,8 @@ class TauStudioWindow(QMainWindow):
         fl.addRow("Имя класса:", self.gen_name)
         fl.addRow("Тип:", self.gen_kind)
         fl.addRow("Базовый Qt:", self.gen_base)
+        fl.addRow("Вариант цвета:", self.gen_variant)
+        fl.addRow("Форма (shape):", self.gen_shape)
         fl.addRow("Сигналы (name:type,...):", self.gen_signals)
         fl.addRow("Слои:", self.chk_dec)
         fl.addRow("", self.chk_ani)
@@ -666,6 +724,8 @@ class TauStudioWindow(QMainWindow):
             class_name=self.gen_name.text().strip() or "TauCustomWidget",
             kind=self.gen_kind.currentText(),
             base_qt_class=self.gen_base.currentText(),
+            default_variant=self.gen_variant.currentText(),
+            default_shape=self.gen_shape.currentText(),
             use_decorator=self.chk_dec.isChecked(),
             use_animator=self.chk_ani.isChecked(),
             use_compositor=self.chk_cmp.isChecked(),

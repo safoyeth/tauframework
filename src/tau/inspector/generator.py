@@ -24,6 +24,8 @@ class TauComponentBlueprint(BaseModel):
     base_qt_class: str = "QWidget"
     category: str = "Inputs"
     description: str = ""
+    default_variant: str = "default"
+    default_shape: str = "rect"
     use_decorator: bool = True
     use_animator: bool = False
     use_compositor: bool = False
@@ -70,7 +72,11 @@ class TauGenerator:
 
         init_body = ["        super().__init__(parent)"]
         if bp.use_decorator:
-            init_body.append(f'        TauDecorator.decorate(self, component="{bp.class_name}", variant=variant)')
+            init_body.append(
+                f'        TauDecorator.decorate(self, component="{bp.class_name}", variant=variant, shape=shape)'
+            )
+            if bp.default_shape == "round":
+                init_body.append("        if shape == \"round\": self.setFixedSize(40, 40)")
         if bp.use_animator:
             init_body.append("        self.animator = TauAnimator(self)")
         if bp.use_data_mediator:
@@ -88,7 +94,7 @@ class TauGenerator:
             f'    """{doc}"""',
             "",
             *(sig_lines + [""] if sig_lines else []),
-            "    def __init__(self, parent: Optional[QWidget] = None, variant: str = \"default\") -> None:",
+            f'    def __init__(self, parent: Optional[QWidget] = None, variant: str = "{bp.default_variant}", shape: str = "{bp.default_shape}") -> None:',
             *init_body,
             "",
         ]

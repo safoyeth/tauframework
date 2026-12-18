@@ -26,6 +26,8 @@ from tau.inspector.inspector import TauInspector
 from tau.widgets.foundation import TauSurface, TauLabel, TauDivider
 from tau.widgets.atoms import TauBadge, TauChip, TauButton, TauIconButton, TauSwitch, TauSlider
 from tau.widgets.combinators import TauButtonPanel
+from tau.widgets.inputs import TauTextField, TauSearchField, TauPasswordField, TauSelectField
+from tau.widgets.navigation import TauTabsWithBadges
 
 __all__ = [
     "__version__",
@@ -60,4 +62,9 @@ __all__ = [
     "TauSwitch",
     "TauSlider",
     "TauButtonPanel",
+    "TauTextField",
+    "TauSearchField",
+    "TauPasswordField",
+    "TauSelectField",
+    "TauTabsWithBadges",
 ]

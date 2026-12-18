@@ -75,4 +75,28 @@
 ### Следующий шаг (Шаг 3)
 - Уровень 2 (Составные поля ввода в стиле MUI): `TauTextField` (`outlined` с плавающим заголовком / `filled` / `standard`, слоты иконок, helper/error текст), `TauSearchField`, `TauPasswordField`, `TauSelectField` и `TauTabsWithBadges`.
 
+---
+
+## Шаг 3 — Уровень 2 (MUI-поля ввода, `TauTabsWithBadges`), исправление тёмной темы, круглые кнопки и переключатель звука
+**Дата:** 2026-12-18
+
+### Что сделано
+1. Исправлены замечания по UI и темам (`src/tau/decorator/theme_engine.py`, `src/tau/widgets/atoms.py`):
+   - в `TauThemeEngine.compile_qss()` добавлены стили для `QScrollArea`, внутренних контейнеров прокрутки, `QTabWidget::pane`, `QComboBox QAbstractItemView` и `QCheckBox` — при переключении на тёмную тему больше не остаётся светлых областей;
+   - `TauChip` автоматически перекрашивает иконку при смене темы;
+   - `TauButton(shape="round")` автоматически выставляет квадратные габариты (`h x h`) для идеального круга; в генераторе `TauInspector.generator` добавлены параметры `default_variant` и `default_shape`.
+2. Реализованы составные поля ввода Уровня 2 (`src/tau/widgets/inputs.py`):
+   - `TauTextField` (`outlined`, `filled`, `standard`, слоты иконок слева/справа, helper/error текст и встроенная regex-валидация через `TauInspector.validator`);
+   - `TauSearchField` (иконка поиска, очистка, сигнал `searchSubmitted`);
+   - `TauPasswordField` (переключатель видимости пароля);
+   - `TauSelectField` (выпадающий список с заголовком и подсказкой).
+3. Реализован виджет навигации с данными (`src/tau/widgets/navigation.py`):
+   - `TauTabsWithBadges` — вкладки с настраиваемым горизонтальным/вертикальным стеком `TauBadge` и прямой реактивной привязкой `attach_mediator_badges(...)` к `TauDataMediator`.
+4. Обновлена `Tau Studio`: добавлен глобальный переключатель звука в шапке, секции Уровня 2 и круглая кнопка в Gallery, а также выбор `variant`/`shape` в Генераторе.
+5. Добавлены тесты `tests/test_level2_inputs_and_tabs.py` и обновлена документация Sphinx Alabaster.
+
+### Следующий шаг (Шаг 4)
+- Уровень 3 (Обратная связь и контейнеры): `TauCard`, `TauAlert`, `TauToast`, `TauDialog` (`Confirm / Prompt`), `TauDrawer` (выезжающая шторка) и `TauTableView` с `TauDataMediator` / делегатами.
+
+
 

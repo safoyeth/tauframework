@@ -111,12 +111,10 @@ class TauChip(TauOrchestrator, TauCompositor, QFrame):
         lay.setContentsMargins(8, 2, 8, 2)
         lay.setSpacing(6)
 
+        self._icon_name = icon_name
         self._icon_lbl: Optional[QLabel] = None
         if icon_name:
             self._icon_lbl = QLabel(self)
-            self._icon_lbl.setPixmap(
-                TauIconEngine.instance().icon(icon_name, TauThemeEngine.instance().current_theme.colors.text).pixmap(14, 14)
-            )
             lay.addWidget(self._icon_lbl)
 
         self._text_lbl = QLabel(text, self)
@@ -129,7 +127,16 @@ class TauChip(TauOrchestrator, TauCompositor, QFrame):
             btn_rm.clicked.connect(self._on_remove)
             lay.addWidget(btn_rm)
 
+        TauThemeEngine.instance().theme_changed.connect(self._refresh_chip_icon)
+        self._refresh_chip_icon()
         TauDecorator.decorate(self, component="TauChip")
+
+    def _refresh_chip_icon(self, _theme=None) -> None:
+        if self._icon_lbl is None or not self._icon_name:
+            return
+        c = TauThemeEngine.instance().current_theme.colors
+        color = c.accent_text if self._selected else c.text
+        self._icon_lbl.setPixmap(TauIconEngine.instance().icon(self._icon_name, color).pixmap(14, 14))
 
     def is_selected(self) -> bool:
         """Возвращает текущее состояние выбора чипа."""
@@ -141,6 +148,7 @@ class TauChip(TauOrchestrator, TauCompositor, QFrame):
             return
         self._selected = bool(selected)
         self.setProperty("tauSelected", "true" if self._selected else "false")
+        self._refresh_chip_icon()
         TauDecorator.decorate(self, component="TauChip")
         self.set_tau_state("selected", self._selected)
         self.toggled.emit(self._selected)
@@ -199,6 +207,9 @@ class TauButton(TauOrchestrator, TauCompositor, QPushButton):
 
         self._apply_decoration()
         self._refresh_icon()
+        if self._shape == "round":
+            h = TauThemeEngine.instance().current_theme.geometry.control_height_md
+            self.setFixedSize(h, h)
 
     def _apply_decoration(self) -> None:
         TauDecorator.decorate(

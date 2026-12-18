@@ -65,6 +65,26 @@ class TauThemeEngine(QObject):
             background-color: {c.bg};
             color: {c.text};
         }}
+        QScrollArea, QScrollArea > QWidget > QWidget {{
+            background-color: transparent;
+            border: none;
+        }}
+        QTabWidget::pane {{
+            border: {g.border_width}px solid {c.border};
+            border-radius: {g.radius_md}px;
+            background-color: {c.bg};
+        }}
+        QComboBox QAbstractItemView {{
+            background-color: {c.surface};
+            color: {c.text};
+            border: {g.border_width}px solid {c.border};
+            selection-background-color: {c.accent};
+            selection-color: {c.accent_text};
+        }}
+        QCheckBox {{
+            color: {c.text};
+            spacing: 6px;
+        }}
         QFrame[tauSurface="true"] {{
             background-color: {c.surface};
             border: {g.border_width}px solid {c.border};
@@ -139,11 +159,6 @@ class TauThemeEngine(QObject):
         QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus {{
             border: 2px solid {c.accent};
         }}
-        QTabWidget::pane {{
-            border: {g.border_width}px solid {c.border};
-            border-radius: {g.radius_md}px;
-            background-color: {c.surface};
-        }}
         QTabBar::tab {{
             background-color: {c.surface_elevated};
             color: {c.text_muted};
@@ -184,6 +199,50 @@ class TauThemeEngine(QObject):
         QPushButton[tauSize="sm"] {{ min-height: {g.control_height_sm - 4}px; padding: 2px 10px; font-size: 9pt; }}
         QPushButton[tauSize="lg"] {{ min-height: {g.control_height_lg - 4}px; padding: 6px 20px; font-size: 11pt; }}
         QPushButton[tauShape="round"] {{ border-radius: {g.control_height_md // 2}px; padding: 0px; }}
+        QFrame[tauComponent="TauTextFieldBox"] {{
+            background-color: {c.surface};
+            border: {g.border_width}px solid {c.border};
+            border-radius: {g.radius_sm}px;
+        }}
+        QFrame[tauComponent="TauTextFieldBox"][tauFocused="true"] {{
+            border: 2px solid {c.accent};
+        }}
+        QFrame[tauComponent="TauTextFieldBox"][tauState="error"] {{
+            border: 2px solid {c.error};
+        }}
+        QFrame[tauComponent="TauTextFieldBox"][tauState="success"] {{
+            border: 2px solid {c.success};
+        }}
+        QFrame[tauComponent="TauTextFieldBox"][tauFieldVariant="filled"] {{
+            background-color: {c.surface_elevated};
+            border: none;
+            border-bottom: 2px solid {c.border};
+            border-bottom-left-radius: 0px;
+            border-bottom-right-radius: 0px;
+        }}
+        QFrame[tauComponent="TauTextFieldBox"][tauFieldVariant="filled"][tauFocused="true"] {{
+            border-bottom: 2px solid {c.accent};
+        }}
+        QFrame[tauComponent="TauTextFieldBox"][tauFieldVariant="standard"] {{
+            background-color: transparent;
+            border: none;
+            border-bottom: 2px solid {c.border};
+            border-radius: 0px;
+        }}
+        QFrame[tauComponent="TauTextFieldBox"][tauFieldVariant="standard"][tauFocused="true"] {{
+            border-bottom: 2px solid {c.accent};
+        }}
+        QLineEdit[tauInnerInput="true"] {{
+            background-color: transparent;
+            border: none;
+            padding: 2px 4px;
+            color: {c.text};
+        }}
+        QLineEdit[tauInnerInput="true"]:focus {{
+            border: none;
+        }}
+        QLabel[tauHelperState="error"] {{ color: {c.error}; }}
+        QLabel[tauHelperState="success"] {{ color: {c.success}; }}
         """
 
         # Отличительные правила конкретной дизайн-системы (без смешивания парадигм)
