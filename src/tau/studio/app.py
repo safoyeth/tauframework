@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tau Studio (Шаг 1 — Уровень 0): Типографика, Дизайн-системы/Темы, Звуки, Генератор и X-Ray."""
+"""Tau Studio (Шаг 2 — Уровень 0 + Уровень 1): Gallery, Типографика, Темы, Animation/Sound Lab, Combinator Sandbox, Генератор и X-Ray."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -29,13 +29,17 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from tau.animator.animator import TauAnimationPreset, TauAnimator
 from tau.compositor.sound_engine import TauSoundEngine
+from tau.data_mediator.mediator import TauBadgeBinding, TauDataMediator
 from tau.decorator.decorator import TauDecorator
 from tau.decorator.theme_engine import TauThemeEngine
 from tau.foundation.icons import TauIconEngine
 from tau.foundation.tokens import BUILTIN_DESIGN_SYSTEMS, create_default_theme
 from tau.foundation.typography import TauFontRegistry
 from tau.inspector.inspector import TauComponentBlueprint, TauInspector, TauSignalSpec
+from tau.widgets.atoms import TauBadge, TauButton, TauChip, TauIconButton, TauSlider, TauSwitch
+from tau.widgets.combinators import TauButtonPanel
 from tau.widgets.foundation import TauDivider, TauLabel, TauSurface
 
 
@@ -44,8 +48,8 @@ class TauStudioWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Tau Studio — Песочница и генератор tau-framework (Уровень 0)")
-        self.resize(1180, 780)
+        self.setWindowTitle("Tau Studio — Песочница и генератор tau-framework (Уровень 1)")
+        self.resize(1240, 820)
         self.engine = TauThemeEngine.instance()
 
         central = QWidget(self)
@@ -53,12 +57,12 @@ class TauStudioWindow(QMainWindow):
         root.setContentsMargins(14, 12, 14, 12)
         root.setSpacing(10)
 
-        # Верхняя панель (быстрое переключение дизайн-системы и темы)
+        # Верхняя панель (быстрое переключение дизайн-системы, темы и ссылка на гайдлайн)
         header = TauSurface(central, elevation="elevated")
         hl = QHBoxLayout(header)
         hl.setContentsMargins(14, 10, 14, 10)
         title = TauLabel("Tau Studio", header, role="h2")
-        subtitle = TauLabel("7 слоёв · Уровень 0 (Фундамент)", header, role="caption", muted=True)
+        subtitle = TauLabel("7 слоёв | Уровень 0 + Уровень 1 (Атомы и комбинатор)", header, role="caption", muted=True)
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
         title_box.addWidget(title)
@@ -76,23 +80,29 @@ class TauStudioWindow(QMainWindow):
         self.mode_combo.addItem("Тёмная", "dark")
         self.mode_combo.currentIndexChanged.connect(self._on_ds_or_mode_changed)
 
+        self.btn_guideline = TauButton("Гайдлайн", header, icon_name="fa5s.external-link-alt", size="sm")
+        self.btn_guideline.clicked.connect(self._open_current_guideline)
+
         hl.addWidget(TauLabel("Дизайн-система:", header, role="body2", muted=True))
         hl.addWidget(self.ds_combo)
         hl.addWidget(self.mode_combo)
+        hl.addWidget(self.btn_guideline)
         root.addWidget(header)
 
         # Вкладки студии
         self.tabs = QTabWidget(central)
-        self.tabs.addTab(self._build_typography_tab(), "1. Типографика и шрифты")
-        self.tabs.addTab(self._build_theme_tab(), "2. Конструктор тем & QSS")
-        self.tabs.addTab(self._build_sound_tab(), "3. Sound Lab (Compositor)")
-        self.tabs.addTab(self._build_generator_tab(), "4. Генератор (New → Atom)")
-        self.tabs.addTab(self._build_xray_tab(), "5. X-Ray Инспектор")
+        self.tabs.addTab(self._build_gallery_tab(), "1. Gallery (Атомы)")
+        self.tabs.addTab(self._build_typography_tab(), "2. Типографика и шрифты")
+        self.tabs.addTab(self._build_theme_tab(), "3. Конструктор тем & QSS")
+        self.tabs.addTab(self._build_animator_tab(), "4. Animation Lab")
+        self.tabs.addTab(self._build_sound_tab(), "5. Sound Lab")
+        self.tabs.addTab(self._build_combinator_tab(), "6. Combinator & Data")
+        self.tabs.addTab(self._build_generator_tab(), "7. Генератор (New -> Atom)")
+        self.tabs.addTab(self._build_xray_tab(), "8. X-Ray Инспектор")
         root.addWidget(self.tabs, 1)
 
         self.setCentralWidget(central)
 
-        # Хоткей Ctrl+Shift+I открывает X-Ray инспектор
         sc = QShortcut(QKeySequence("Ctrl+Shift+I"), self)
         sc.activated.connect(self._open_xray_tab)
 
@@ -100,7 +110,103 @@ class TauStudioWindow(QMainWindow):
         self._refresh_theme_controls()
         self._refresh_xray()
 
-    # --- Вкладка 1: Типографика и шрифты ---
+    def _open_current_guideline(self) -> None:
+        ds = BUILTIN_DESIGN_SYSTEMS.get(self.engine.current_theme.design_system)
+        if ds and ds.guideline_url:
+            QDesktopServices.openUrl(QUrl(ds.guideline_url))
+
+    # --- Вкладка 1: Gallery (Витрина атомов Уровня 0 и Уровня 1) ---
+    def _build_gallery_tab(self) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        holder = QWidget()
+        lay = QVBoxLayout(holder)
+        lay.setContentsMargins(14, 14, 14, 14)
+        lay.setSpacing(12)
+
+        # Секция 1: TauButton и TauIconButton
+        card_btn = TauSurface(holder)
+        bl = QVBoxLayout(card_btn)
+        bl.setContentsMargins(14, 14, 14, 14)
+        bl.addWidget(TauLabel("TauButton & TauIconButton", card_btn, role="h3"))
+        row1 = QHBoxLayout()
+        for var, txt, icon in (
+            ("default", "Default", "fa5s.cube"),
+            ("accent", "Accent", "fa5s.check"),
+            ("success", "Success", "fa5s.check-circle"),
+            ("warning", "Warning", "fa5s.exclamation-triangle"),
+            ("error", "Error", "fa5s.times-circle"),
+            ("info", "Info Pill", "fa5s.info-circle"),
+        ):
+            b = TauButton(txt, card_btn, icon_name=icon, variant=var, shape="pill" if var == "info" else "rect")
+            row1.addWidget(b)
+        row1.addStretch()
+        bl.addLayout(row1)
+
+        row2 = QHBoxLayout()
+        row2.addWidget(TauButton("Small", card_btn, variant="accent", size="sm"))
+        row2.addWidget(TauButton("Medium", card_btn, variant="accent", size="md"))
+        row2.addWidget(TauButton("Large", card_btn, variant="accent", size="lg"))
+        ib1 = TauIconButton("fa5s.star", card_btn, active_icon_name="fa5s.heart", variant="accent", shape="round", tooltip="Переключить иконку")
+        ib1.clicked.connect(lambda: ib1.set_active(not ib1.is_active()))
+        ib2 = TauIconButton("fa5s.cog", card_btn, variant="default", shape="square", tooltip="Настройки")
+        row2.addWidget(ib1)
+        row2.addWidget(ib2)
+        row2.addStretch()
+        bl.addLayout(row2)
+        lay.addWidget(card_btn)
+
+        # Секция 2: TauBadge и TauChip
+        card_bc = TauSurface(holder)
+        bcl = QVBoxLayout(card_bc)
+        bcl.setContentsMargins(14, 14, 14, 14)
+        bcl.addWidget(TauLabel("TauBadge & TauChip", card_bc, role="h3"))
+        brow = QHBoxLayout()
+        brow.addWidget(TauLabel("Бейджи:", card_bc, role="body2", muted=True))
+        brow.addWidget(TauBadge(3, card_bc, variant="error"))
+        brow.addWidget(TauBadge(12, card_bc, variant="warning"))
+        brow.addWidget(TauBadge(140, card_bc, variant="accent"))
+        brow.addWidget(TauBadge("NEW", card_bc, variant="success"))
+        brow.addWidget(TauBadge(1, card_bc, variant="info", shape="dot"))
+        brow.addStretch()
+        bcl.addLayout(brow)
+
+        crow = QHBoxLayout()
+        crow.addWidget(TauLabel("Чипы:", card_bc, role="body2", muted=True))
+        crow.addWidget(TauChip("Material 3", card_bc, icon_name="fa5s.palette", selectable=True))
+        crow.addWidget(TauChip("FluxMonad", card_bc, icon_name="fa5s.stream", selectable=True))
+        c_rm = TauChip("Удаляемый тег", card_bc, removable=True)
+        c_rm.removed.connect(lambda _t: c_rm.hide())
+        crow.addWidget(c_rm)
+        crow.addStretch()
+        bcl.addLayout(crow)
+        lay.addWidget(card_bc)
+
+        # Секция 3: TauSwitch и TauSlider
+        card_ctrl = TauSurface(holder)
+        cl = QVBoxLayout(card_ctrl)
+        cl.setContentsMargins(14, 14, 14, 14)
+        cl.addWidget(TauLabel("TauSwitch & TauSlider (предок будущего EggSlider)", card_ctrl, role="h3"))
+        srow = QHBoxLayout()
+        sw = TauSwitch(card_ctrl, checked=True)
+        sw_lbl = TauLabel("Переключатель: ВКЛ", card_ctrl, role="body2")
+        sw.toggled.connect(lambda on: sw_lbl.setText(f"Переключатель: {'ВКЛ' if on else 'ВЫКЛ'}"))
+        srow.addWidget(sw)
+        srow.addWidget(sw_lbl)
+        srow.addSpacing(24)
+        slider = TauSlider(Qt.Orientation.Horizontal, card_ctrl, minimum=0, maximum=100, value=65)
+        sl_lbl = TauLabel("Значение: 65", card_ctrl, role="mono")
+        slider.valueChanged.connect(lambda v: sl_lbl.setText(f"Значение: {v}"))
+        srow.addWidget(slider, 1)
+        srow.addWidget(sl_lbl)
+        cl.addLayout(srow)
+        lay.addWidget(card_ctrl)
+
+        lay.addStretch()
+        scroll.setWidget(holder)
+        return scroll
+
+    # --- Вкладка 2: Типографика и шрифты ---
     def _build_typography_tab(self) -> QWidget:
         page = QWidget()
         lay = QVBoxLayout(page)
@@ -118,10 +224,10 @@ class TauStudioWindow(QMainWindow):
             self.font_combo.setCurrentIndex(idx)
         self.font_combo.currentTextChanged.connect(self._on_font_changed)
 
-        btn_load_font = QPushButton("Загрузить шрифт (.ttf / .otf)", ctrl)
-        btn_load_font.setIcon(TauIconEngine.instance().icon("fa5s.font", self.engine.current_theme.colors.accent))
+        btn_load_font = TauButton("Загрузить шрифт (.ttf / .otf)", ctrl, icon_name="fa5s.font", size="sm")
         btn_load_font.clicked.connect(self._on_load_font_file)
 
+        self.rec_fonts_lbl = TauLabel("", ctrl, role="caption", muted=True)
         self.sample_input = QLineEdit("Съешь же ещё этих мягких французских булок, да выпей чаю — 0123456789", ctrl)
         self.sample_input.textChanged.connect(self._update_typography_samples)
 
@@ -129,6 +235,7 @@ class TauStudioWindow(QMainWindow):
         cl.addWidget(self.font_combo, 1)
         cl.addWidget(btn_load_font)
         lay.addWidget(ctrl)
+        lay.addWidget(self.rec_fonts_lbl)
         lay.addWidget(self.sample_input)
 
         scroll = QScrollArea(page)
@@ -179,7 +286,7 @@ class TauStudioWindow(QMainWindow):
             spec = self.engine.current_theme.typography.roles[role_name]
             lbl.setText(text.upper() if spec.uppercase else text)
 
-    # --- Вкладка 2: Конструктор тем & Custom QSS ---
+    # --- Вкладка 3: Конструктор тем & Custom QSS ---
     def _build_theme_tab(self) -> QWidget:
         page = QWidget()
         lay = QHBoxLayout(page)
@@ -192,7 +299,10 @@ class TauStudioWindow(QMainWindow):
 
         self.ds_desc_lbl = TauLabel("", left, role="caption", muted=True)
         self.ds_desc_lbl.setWordWrap(True)
+        self.ds_url_lbl = TauLabel("", left, role="caption")
+        self.ds_url_lbl.setOpenExternalLinks(True)
         fl.addRow("Гайдлайн:", self.ds_desc_lbl)
+        fl.addRow("Документация:", self.ds_url_lbl)
 
         self.accent_edit = QLineEdit(left)
         self.bg_edit = QLineEdit(left)
@@ -206,33 +316,35 @@ class TauStudioWindow(QMainWindow):
 
         self.custom_qss_edit = QPlainTextEdit(left)
         self.custom_qss_edit.setPlaceholderText("/* Ваш Custom QSS поверх скомпилированной темы */")
-        self.custom_qss_edit.setMaximumHeight(160)
+        self.custom_qss_edit.setMaximumHeight(140)
         fl.addRow("Custom QSS:", self.custom_qss_edit)
 
         btn_row = QHBoxLayout()
-        btn_apply = QPushButton("Применить тему", left)
-        TauDecorator.decorate(btn_apply, variant="accent")
+        btn_apply = TauButton("Применить", left, variant="accent", size="sm")
         btn_apply.clicked.connect(self._apply_edited_theme)
 
-        btn_save = QPushButton("Сохранить JSON/YAML", left)
+        btn_save = TauButton("Сохранить JSON/YAML", left, size="sm")
         btn_save.clicked.connect(self._save_theme_file)
 
-        btn_load = QPushButton("Загрузить тему", left)
+        btn_pkg = TauButton("Экспорт .tautheme (со шрифтами)", left, variant="info", size="sm")
+        btn_pkg.clicked.connect(self._export_theme_pkg)
+
+        btn_load = TauButton("Загрузить", left, size="sm")
         btn_load.clicked.connect(self._load_theme_file)
 
         btn_row.addWidget(btn_apply)
         btn_row.addWidget(btn_save)
+        btn_row.addWidget(btn_pkg)
         btn_row.addWidget(btn_load)
         fl.addRow(btn_row)
 
         self.wcag_report = QPlainTextEdit(left)
         self.wcag_report.setReadOnly(True)
-        self.wcag_report.setMaximumHeight(120)
+        self.wcag_report.setMaximumHeight(110)
         fl.addRow("TauInspector.validator (WCAG):", self.wcag_report)
 
         lay.addWidget(left, 3)
 
-        # Живая витрина вариантов
         right = TauSurface(page)
         rl = QVBoxLayout(right)
         rl.setContentsMargins(16, 16, 16, 16)
@@ -244,11 +356,9 @@ class TauStudioWindow(QMainWindow):
             ("success", "Success Button"),
             ("warning", "Warning Button"),
             ("error", "Error Button"),
-            ("info", "Info Button"),
+            ("info", "Info Pill"),
         ):
-            b = QPushButton(title, right)
-            TauDecorator.decorate(b, variant=var, shape="pill" if var == "info" else None)
-            rl.addWidget(b)
+            rl.addWidget(TauButton(title, right, variant=var, shape="pill" if var == "info" else "rect"))
         rl.addStretch()
         lay.addWidget(right, 2)
         return page
@@ -264,6 +374,12 @@ class TauStudioWindow(QMainWindow):
         t = self.engine.current_theme
         ds = BUILTIN_DESIGN_SYSTEMS.get(t.design_system)
         self.ds_desc_lbl.setText(ds.description if ds else "")
+        if ds and ds.guideline_url:
+            self.ds_url_lbl.setText(f'<a href="{ds.guideline_url}">{ds.guideline_url}</a>')
+        else:
+            self.ds_url_lbl.setText("")
+        if ds and ds.recommended_fonts:
+            self.rec_fonts_lbl.setText(f"Рекомендуемые шрифты для {ds.name}: {', '.join(ds.recommended_fonts)}")
         self.accent_edit.setText(t.colors.accent)
         self.bg_edit.setText(t.colors.bg)
         self.surface_edit.setText(t.colors.surface)
@@ -291,14 +407,71 @@ class TauStudioWindow(QMainWindow):
             self.engine.save_theme(path)
             QMessageBox.information(self, "Сохранено", f"Тема сохранена в:\n{path}")
 
+    def _export_theme_pkg(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Экспорт пакета темы", f"{self.engine.current_theme.id}.tautheme", "Tau Theme Package (*.tautheme)")
+        if path:
+            self.engine.export_theme_package(path)
+            QMessageBox.information(self, "Экспортировано", f"Пакет темы (JSON + QSS + шрифты) сохранён:\n{path}")
+
     def _load_theme_file(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Загрузить тему", "", "Theme (*.json *.yaml *.yml)")
+        path, _ = QFileDialog.getOpenFileName(self, "Загрузить тему", "", "Theme (*.tautheme *.json *.yaml *.yml)")
         if path:
             t = self.engine.load_theme(path)
             self.engine.apply_theme(t)
             self._refresh_theme_controls()
 
-    # --- Вкладка 3: Sound Lab ---
+    # --- Вкладка 4: Animation Lab (TauAnimator) ---
+    def _build_animator_tab(self) -> QWidget:
+        page = QWidget()
+        lay = QHBoxLayout(page)
+        lay.setContentsMargins(14, 14, 14, 14)
+        lay.setSpacing(14)
+
+        ctrl = TauSurface(page, elevation="elevated")
+        fl = QFormLayout(ctrl)
+        fl.setContentsMargins(16, 16, 16, 16)
+        self.anim_dur_spin = QSpinBox(ctrl)
+        self.anim_dur_spin.setRange(20, 2000)
+        self.anim_dur_spin.setValue(260)
+        self.anim_int_spin = QDoubleSpinBox(ctrl)
+        self.anim_int_spin.setRange(0.2, 2.0)
+        self.anim_int_spin.setSingleStep(0.1)
+        self.anim_int_spin.setValue(1.0)
+        self.anim_easing = QComboBox(ctrl)
+        self.anim_easing.addItems(["OutCubic", "OutQuart", "OutBack", "InOutQuad", "Linear"])
+        fl.addRow("Длительность (мс):", self.anim_dur_spin)
+        fl.addRow("Интенсивность:", self.anim_int_spin)
+        fl.addRow("Кривая (QEasingCurve):", self.anim_easing)
+
+        btn_play = TauButton("Проиграть Fade In на карточке", ctrl, icon_name="fa5s.play", variant="accent")
+        btn_play.clicked.connect(self._play_demo_animation)
+        fl.addRow(btn_play)
+        lay.addWidget(ctrl, 2)
+
+        stage = TauSurface(page)
+        sl = QVBoxLayout(stage)
+        sl.setContentsMargins(24, 24, 24, 24)
+        self.anim_target_card = TauSurface(stage, elevation="elevated")
+        tl = QVBoxLayout(self.anim_target_card)
+        tl.setContentsMargins(20, 20, 20, 20)
+        tl.addWidget(TauLabel("Тестовый виджет TauAnimator", self.anim_target_card, role="h3"))
+        tl.addWidget(TauLabel("Настройте длительность, кривую и интенсивность слева и нажмите «Проиграть».", self.anim_target_card, role="body2", muted=True))
+        self.demo_animator = TauAnimator(self.anim_target_card)
+        sl.addWidget(self.anim_target_card)
+        sl.addStretch()
+        lay.addWidget(stage, 3)
+        return page
+
+    def _play_demo_animation(self) -> None:
+        self.demo_animator.preset = TauAnimationPreset(
+            name="demo_fade",
+            duration_ms=self.anim_dur_spin.value(),
+            easing=self.anim_easing.currentText(),
+            intensity=self.anim_int_spin.value(),
+        )
+        self.demo_animator.play_fade_in()
+
+    # --- Вкладка 5: Sound Lab (TauCompositor) ---
     def _build_sound_tab(self) -> QWidget:
         page = QWidget()
         lay = QVBoxLayout(page)
@@ -321,14 +494,13 @@ class TauStudioWindow(QMainWindow):
         fl.addRow("Форма волны:", self.wave_combo)
 
         row = QHBoxLayout()
-        btn_play = QPushButton("Прослушать звук", card)
-        TauDecorator.decorate(btn_play, variant="accent")
+        btn_play = TauButton("Прослушать звук", card, icon_name="fa5s.volume-up", variant="accent")
         btn_play.clicked.connect(
             lambda: TauSoundEngine.instance().play_tone(
                 self.freq_spin.value(), self.dur_spin.value(), self.wave_combo.currentText()
             )
         )
-        btn_wav = QPushButton("Сохранить в WAV", card)
+        btn_wav = TauButton("Сохранить в WAV", card, icon_name="fa5s.save")
         btn_wav.clicked.connect(self._save_wav)
         row.addWidget(btn_play)
         row.addWidget(btn_wav)
@@ -349,7 +521,85 @@ class TauStudioWindow(QMainWindow):
             )
             QMessageBox.information(self, "Готово", f"WAV сохранён:\n{path}")
 
-    # --- Вкладка 4: Генератор компонентов (TauInspector.generator) ---
+    # --- Вкладка 6: Combinator & TauDataMediator Sandbox ---
+    def _build_combinator_tab(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(14, 14, 14, 14)
+        lay.setSpacing(12)
+
+        # Демо 1: TauButtonPanel
+        lay.addWidget(TauLabel("TauButtonPanel — оркестрация сворачивания со звуком", page, role="h3"))
+        self.demo_panel = TauButtonPanel(parent=page)
+        self.combinator_log = QPlainTextEdit(page)
+        self.combinator_log.setReadOnly(True)
+        self.combinator_log.setMaximumHeight(110)
+        self.demo_panel.action_triggered.connect(lambda a: self.combinator_log.appendPlainText(f"[Action] {a}"))
+        self.demo_panel.expanded_changed.connect(
+            lambda exp: self.combinator_log.appendPlainText(f"[Orchestrator] expanded={exp}")
+        )
+        lay.addWidget(self.demo_panel)
+        lay.addWidget(self.combinator_log)
+
+        # Демо 2: TauDataMediator + реактивные TauBadge
+        lay.addWidget(TauDivider(page))
+        lay.addWidget(TauLabel("TauDataMediator + реактивные TauBadge (прототип для TauTabsWithBadges)", page, role="h3"))
+        self._demo_records = [
+            {"priority": "urgent"},
+            {"priority": "urgent"},
+            {"priority": "normal"},
+        ]
+        self._demo_mediator = TauDataMediator(list(self._demo_records), parent=self)
+        self._demo_mediator.bind_badge(
+            TauBadgeBinding("urgent", lambda rows: sum(1 for r in rows if r["priority"] == "urgent"), variant="error")
+        )
+        self._demo_mediator.bind_badge(
+            TauBadgeBinding("normal", lambda rows: sum(1 for r in rows if r["priority"] == "normal"), variant="warning")
+        )
+        self._demo_mediator.bind_badge(
+            TauBadgeBinding("total", lambda rows: len(rows), variant="accent")
+        )
+
+        med_card = TauSurface(page, elevation="elevated")
+        ml = QHBoxLayout(med_card)
+        b_urg = TauBadge(0, med_card, variant="error", hide_zero=False)
+        b_nrm = TauBadge(0, med_card, variant="warning", hide_zero=False)
+        b_tot = TauBadge(0, med_card, variant="accent", hide_zero=False)
+        b_urg.bind_to_mediator(self._demo_mediator, "urgent")
+        b_nrm.bind_to_mediator(self._demo_mediator, "normal")
+        b_tot.bind_to_mediator(self._demo_mediator, "total")
+
+        btn_add_urg = TauButton("+ Экстренный", med_card, variant="error", size="sm")
+        btn_add_nrm = TauButton("+ Неотложный", med_card, variant="warning", size="sm")
+        btn_reset = TauButton("Сброс", med_card, size="sm")
+
+        def _add_rec(prio: str) -> None:
+            self._demo_records.append({"priority": prio})
+            self._demo_mediator.set_source(list(self._demo_records))
+
+        def _reset_recs() -> None:
+            self._demo_records.clear()
+            self._demo_mediator.set_source(list(self._demo_records))
+
+        btn_add_urg.clicked.connect(lambda: _add_rec("urgent"))
+        btn_add_nrm.clicked.connect(lambda: _add_rec("normal"))
+        btn_reset.clicked.connect(_reset_recs)
+
+        ml.addWidget(TauLabel("Экстренные:", med_card, role="body2"))
+        ml.addWidget(b_urg)
+        ml.addWidget(TauLabel("Неотложные:", med_card, role="body2"))
+        ml.addWidget(b_nrm)
+        ml.addWidget(TauLabel("Всего:", med_card, role="body2"))
+        ml.addWidget(b_tot)
+        ml.addStretch()
+        ml.addWidget(btn_add_urg)
+        ml.addWidget(btn_add_nrm)
+        ml.addWidget(btn_reset)
+        lay.addWidget(med_card)
+        lay.addStretch()
+        return page
+
+    # --- Вкладка 7: Генератор компонентов (TauInspector.generator) ---
     def _build_generator_tab(self) -> QWidget:
         page = QWidget()
         lay = QHBoxLayout(page)
@@ -360,7 +610,7 @@ class TauStudioWindow(QMainWindow):
         fl = QFormLayout(left)
         fl.setContentsMargins(14, 14, 14, 14)
 
-        self.gen_name = QLineEdit("TauButton", left)
+        self.gen_name = QLineEdit("TauCustomWidget", left)
         self.gen_kind = QComboBox(left)
         self.gen_kind.addItems(["atom", "combinator", "window", "dialog"])
         self.gen_base = QComboBox(left)
@@ -383,10 +633,9 @@ class TauStudioWindow(QMainWindow):
         fl.addRow("", self.chk_orc)
         fl.addRow("", self.chk_med)
 
-        btn_preview = QPushButton("Сгенерировать предпросмотр", left)
-        TauDecorator.decorate(btn_preview, variant="accent")
+        btn_preview = TauButton("Сгенерировать предпросмотр", left, variant="accent", size="sm")
         btn_preview.clicked.connect(self._update_gen_preview)
-        btn_export = QPushButton("Сохранить в src/tau/widgets/", left)
+        btn_export = TauButton("Сохранить в src/tau/widgets/generated/", left, size="sm")
         btn_export.clicked.connect(self._export_generated_component)
         fl.addRow(btn_preview)
         fl.addRow(btn_export)
@@ -434,12 +683,12 @@ class TauStudioWindow(QMainWindow):
         py_path, spec_path = TauInspector.generator.generate_files(self._current_blueprint(), target)
         QMessageBox.information(self, "Компонент создан", f"Созданы файлы:\n{py_path}\n{spec_path}")
 
-    # --- Вкладка 5: X-Ray Инспектор ---
+    # --- Вкладка 8: X-Ray Инспектор ---
     def _build_xray_tab(self) -> QWidget:
         page = QWidget()
         lay = QVBoxLayout(page)
         lay.setContentsMargins(12, 12, 12, 12)
-        btn = QPushButton("Обновить снимок дерева виджетов (Ctrl+Shift+I)", page)
+        btn = TauButton("Обновить снимок дерева виджетов (Ctrl+Shift+I)", page, size="sm")
         btn.clicked.connect(self._refresh_xray)
         self.xray_view = QPlainTextEdit(page)
         self.xray_view.setReadOnly(True)
@@ -448,7 +697,7 @@ class TauStudioWindow(QMainWindow):
         return page
 
     def _open_xray_tab(self) -> None:
-        self.tabs.setCurrentIndex(4)
+        self.tabs.setCurrentIndex(7)
         self._refresh_xray()
 
     def _refresh_xray(self) -> None:

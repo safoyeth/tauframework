@@ -50,3 +50,29 @@
 4. Закреплены правила проекта: подробное комментирование кода и полное отсутствие эмодзи в коде, документации и журнале.
 5. Документация собрана в `docs/_build/html`, все автотесты (`pytest`) пройдены.
 
+---
+
+## Шаг 2 — Уровень 1 (Базовые атомы), первый комбинатор, 5 отличимых дизайн-систем и пакеты `.tautheme`
+**Дата:** 2026-12-18
+
+### Что сделано
+1. Усилены гайдлайны 5 дизайн-систем (`src/tau/foundation/tokens.py`, `src/tau/decorator/theme_engine.py`):
+   - добавлены официальные ссылки на документацию (`guideline_url`) и рекомендуемые шрифты (`recommended_fonts`) для Material 3, Glass, Fluent 2, Cupertino и Enterprise Compact;
+   - каждой дизайн-системе заданы собственные фирменные цвета, геометрия и отличительные QSS-правила (кнопки-капсулы Material 3, градиент и полупрозрачные карточки Glass, нижний акцентный бордер Fluent 2, сегментированные табы Cupertino, плотная сетка Enterprise);
+   - реализован экспорт/импорт переносимых пакетов тем `.tautheme` (ZIP: `theme.json`, `compiled.qss`, `custom.qss`, `custom.css` и зарегистрированные пользовательские файлы шрифтов из `fonts/`).
+2. Реализованы базовые атомы Уровня 1 (`src/tau/widgets/atoms.py`):
+   - `TauBadge` (с реактивной привязкой к `TauDataMediator`);
+   - `TauChip` (выбор, удаление, иконка, озвучка);
+   - `TauButton` (варианты, формы, размеры, иконки, режим `icon_only`, `TauAnimator`, `TauCompositor`);
+   - `TauIconButton` (переключение иконок по состоянию `active`);
+   - `TauSwitch` (плавная анимация бегунка через `QPropertyAnimation`);
+   - `TauSlider` (базовый кастомный слайдер — будущий предок `EggSlider`).
+3. Реализован первый комбинатор (`src/tau/widgets/combinators.py`):
+   - `TauButtonPanel` (набор кнопок + правая кнопка сворачивания в квадраты с иконками и звуками `collapse`/`expand`).
+4. Расширена `Tau Studio` (8 вкладок): добавлены **Gallery (Атомы)**, **Animation Lab**, **Combinator & Data Sandbox**, кнопка перехода к официальному гайдлайну дизайн-системы и кнопка экспорта `.tautheme`.
+5. Обновлена документация Sphinx Alabaster, скопирован актуальный план рефакторинга в `docs/REFACTORING_PLAN.md`, добавлены автотесты `tests/test_level1_atoms_and_combinators.py`.
+
+### Следующий шаг (Шаг 3)
+- Уровень 2 (Составные поля ввода в стиле MUI): `TauTextField` (`outlined` с плавающим заголовком / `filled` / `standard`, слоты иконок, helper/error текст), `TauSearchField`, `TauPasswordField`, `TauSelectField` и `TauTabsWithBadges`.
+
+

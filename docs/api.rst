@@ -20,6 +20,17 @@
    :members:
    :undoc-members:
 
+Уровень 1: Базовые атомы и комбинаторы
+--------------------------------------
+
+.. automodule:: tau.widgets.atoms
+   :members:
+   :undoc-members:
+
+.. automodule:: tau.widgets.combinators
+   :members:
+   :undoc-members:
+
 Слой 1: TauDecorator
 --------------------
 

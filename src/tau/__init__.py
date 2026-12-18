@@ -23,6 +23,9 @@ from tau.orchestrator.orchestrator import TauOrchestrator
 from tau.combinator.combinator import TauCombinator
 from tau.data_mediator.mediator import TauDataMediator, TauBadgeBinding
 from tau.inspector.inspector import TauInspector
+from tau.widgets.foundation import TauSurface, TauLabel, TauDivider
+from tau.widgets.atoms import TauBadge, TauChip, TauButton, TauIconButton, TauSwitch, TauSlider
+from tau.widgets.combinators import TauButtonPanel
 
 __all__ = [
     "__version__",
@@ -47,4 +50,14 @@ __all__ = [
     "TauDataMediator",
     "TauBadgeBinding",
     "TauInspector",
+    "TauSurface",
+    "TauLabel",
+    "TauDivider",
+    "TauBadge",
+    "TauChip",
+    "TauButton",
+    "TauIconButton",
+    "TauSwitch",
+    "TauSlider",
+    "TauButtonPanel",
 ]

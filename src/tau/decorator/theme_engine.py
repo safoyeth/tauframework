@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import zipfile
 from pathlib import Path
 from typing import Optional
 
@@ -12,6 +13,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 from tau.foundation.tokens import TauThemeSpec, create_default_theme
+from tau.foundation.typography import TauFontRegistry
 
 
 class TauThemeEngine(QObject):
@@ -27,7 +29,9 @@ class TauThemeEngine(QObject):
 
     @classmethod
     def instance(cls) -> "TauThemeEngine":
-        if cls._instance is None:
+        """Возвращает синглтон ``TauThemeEngine``, безопасно пересоздавая его при удалении C++-объекта."""
+        from PyQt6 import sip
+        if cls._instance is None or sip.isdeleted(cls._instance):
             cls._instance = cls()
         return cls._instance
 
@@ -154,7 +158,89 @@ class TauThemeEngine(QObject):
             font-weight: 600;
             border-bottom: 2px solid {c.accent};
         }}
+        QLabel[tauComponent="TauBadge"] {{
+            background-color: {c.accent};
+            color: {c.accent_text};
+            border-radius: 9px;
+            padding: 1px 7px;
+            font-weight: 700;
+            font-size: 8pt;
+        }}
+        QLabel[tauComponent="TauBadge"][tauVariant="error"] {{ background-color: {c.error}; color: #FFFFFF; }}
+        QLabel[tauComponent="TauBadge"][tauVariant="warning"] {{ background-color: {c.warning}; color: #FFFFFF; }}
+        QLabel[tauComponent="TauBadge"][tauVariant="success"] {{ background-color: {c.success}; color: #FFFFFF; }}
+        QLabel[tauComponent="TauBadge"][tauVariant="info"] {{ background-color: {c.info}; color: #FFFFFF; }}
+        QLabel[tauComponent="TauBadge"][tauShape="dot"] {{ padding: 0px; min-width: 10px; max-width: 10px; min-height: 10px; max-height: 10px; border-radius: 5px; }}
+        QFrame[tauComponent="TauChip"] {{
+            background-color: {c.surface_elevated};
+            border: {g.border_width}px solid {c.border};
+            border-radius: 13px;
+            padding: 2px 8px;
+        }}
+        QFrame[tauComponent="TauChip"][tauSelected="true"] {{
+            background-color: {c.accent};
+            border-color: {c.accent};
+        }}
+        QPushButton[tauSize="sm"] {{ min-height: {g.control_height_sm - 4}px; padding: 2px 10px; font-size: 9pt; }}
+        QPushButton[tauSize="lg"] {{ min-height: {g.control_height_lg - 4}px; padding: 6px 20px; font-size: 11pt; }}
+        QPushButton[tauShape="round"] {{ border-radius: {g.control_height_md // 2}px; padding: 0px; }}
         """
+
+        # Отличительные правила конкретной дизайн-системы (без смешивания парадигм)
+        ds_qss = ""
+        if t.design_system == "material3":
+            ds_qss = f"""
+            QPushButton {{ border-radius: {g.control_height_md // 2}px; padding: 5px 18px; }}
+            QPushButton[tauShape="square"] {{ border-radius: {g.radius_sm}px; }}
+            QLineEdit {{ border-radius: {g.radius_sm}px; padding: 7px 12px; }}
+            """
+        elif t.design_system == "glass":
+            grad_end = "#1B2A4A" if t.mode == "dark" else "#C3D9FA"
+            ds_qss = f"""
+            QMainWindow, QDialog {{
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {c.bg}, stop:1 {grad_end});
+            }}
+            QFrame[tauSurface="true"] {{
+                border: 1px solid {c.border};
+                border-radius: {g.radius_md}px;
+            }}
+            QPushButton {{
+                background-color: {c.surface};
+                border: 1px solid {c.border};
+                border-radius: {g.radius_sm}px;
+            }}
+            """
+        elif t.design_system == "fluent2":
+            ds_qss = f"""
+            QLineEdit, QComboBox {{
+                border-bottom: 2px solid {c.border};
+                border-radius: {g.radius_sm}px;
+            }}
+            QLineEdit:focus, QComboBox:focus {{
+                border: 1px solid {c.border};
+                border-bottom: 2px solid {c.accent};
+            }}
+            """
+        elif t.design_system == "cupertino":
+            ds_qss = f"""
+            QTabBar::tab {{
+                border-radius: {g.radius_sm}px;
+                margin: 2px 4px;
+                padding: 5px 12px;
+                border: none;
+            }}
+            QTabBar::tab:selected {{
+                background-color: {c.accent};
+                color: {c.accent_text};
+                border-bottom: none;
+            }}
+            """
+        elif t.design_system == "enterprise":
+            ds_qss = f"""
+            QPushButton {{ padding: 2px 10px; font-weight: 500; }}
+            QLineEdit, QComboBox {{ padding: 3px 8px; }}
+            QTabBar::tab {{ padding: 4px 10px; }}
+            """
 
         comp_rules = []
         for comp_name, ov in t.components.items():
@@ -173,6 +259,8 @@ class TauThemeEngine(QObject):
                 comp_rules.append(f'[tauComponent="{comp_name}"] {{ ' + " ".join(decls) + " }")
 
         parts = [base_qss]
+        if ds_qss:
+            parts.append(ds_qss)
         if comp_rules:
             parts.append("\n".join(comp_rules))
         if t.custom_qss.strip():
@@ -211,7 +299,69 @@ class TauThemeEngine(QObject):
         return p
 
     def load_theme(self, path: Path | str) -> TauThemeSpec:
+        """Загружает спецификацию темы из JSON, YAML или пакета ``.tautheme`` (ZIP).
+
+        Если передан архив ``.tautheme``, встроенные шрифты автоматически извлекаются
+        и регистрируются в ``TauFontRegistry``.
+        """
         p = Path(path)
+        if p.suffix.lower() == ".tautheme" or zipfile.is_zipfile(p):
+            return self.import_theme_package(p)
         raw = p.read_text(encoding="utf-8")
         data = yaml.safe_load(raw) if p.suffix.lower() in (".yml", ".yaml") else json.loads(raw)
+        return TauThemeSpec.model_validate(data)
+
+    def export_theme_package(
+        self,
+        path: Path | str,
+        theme: Optional[TauThemeSpec] = None,
+        include_registered_fonts: bool = True,
+    ) -> Path:
+        """Экспортирует тему в переносимый архив ``.tautheme`` вместе со шрифтами, QSS и CSS.
+
+        Args:
+            path: Целевой путь (обычно с расширением ``.tautheme``).
+            theme: Спецификация темы (по умолчанию активная).
+            include_registered_fonts: Включать ли загруженные в ``TauFontRegistry`` файлы шрифтов.
+
+        Returns:
+            Путь к созданному архиву ``.tautheme``.
+        """
+        p = Path(path)
+        t = theme or self._theme
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(p, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("theme.json", json.dumps(t.model_dump(mode="json"), ensure_ascii=False, indent=2))
+            zf.writestr("compiled.qss", self.compile_qss(t))
+            if t.custom_qss.strip():
+                zf.writestr("custom.qss", t.custom_qss)
+            if t.custom_css.strip():
+                zf.writestr("custom.css", t.custom_css)
+            if include_registered_fonts:
+                for font_file in TauFontRegistry.instance().loaded_custom_fonts():
+                    fp = Path(font_file)
+                    if fp.exists():
+                        zf.write(fp, arcname=f"fonts/{fp.name}")
+        return p
+
+    def import_theme_package(self, path: Path | str, fonts_extract_dir: Optional[Path | str] = None) -> TauThemeSpec:
+        """Импортирует пакет ``.tautheme`` и регистрирует содержащиеся в нём шрифты.
+
+        Args:
+            path: Путь к архиву ``.tautheme``.
+            fonts_extract_dir: Директория для распаковки шрифтов (по умолчанию ``~/.cache/tau/fonts``).
+
+        Returns:
+            Загруженная спецификация ``TauThemeSpec``.
+        """
+        p = Path(path)
+        out_fonts = Path(fonts_extract_dir) if fonts_extract_dir else (Path.home() / ".cache" / "tau" / "fonts")
+        with zipfile.ZipFile(p, "r") as zf:
+            data = json.loads(zf.read("theme.json").decode("utf-8"))
+            for member in zf.namelist():
+                if member.startswith("fonts/") and not member.endswith("/"):
+                    out_fonts.mkdir(parents=True, exist_ok=True)
+                    dest = out_fonts / Path(member).name
+                    dest.write_bytes(zf.read(member))
+                    TauFontRegistry.instance().register_font_file(dest)
         return TauThemeSpec.model_validate(data)
