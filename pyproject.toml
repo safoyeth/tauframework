@@ -34,8 +34,13 @@ shaders = [
 dev = [
     "pytest>=8.0",
 ]
+docs = [
+    "sphinx>=7.2",
+    "alabaster>=0.7.16",
+    "myst-parser>=3.0",
+]
 all = [
-    "tau-framework[data,audio,studio,dev]",
+    "tau-framework[data,audio,studio,dev,docs]",
 ]
 
 [project.scripts]

@@ -22,6 +22,15 @@ class TauTypographyRole(BaseModel):
     monospace: bool = False
 
     def to_qfont(self, family: str, mono_family: str = "JetBrains Mono") -> QFont:
+        """Создаёт объект ``QFont`` для данной роли типографики.
+
+        Args:
+            family: Основное семейство шрифта (пропорциональное).
+            mono_family: Семейство моноширинного шрифта для роли ``mono``.
+
+        Returns:
+            Сконфигурированный экземпляр ``QFont`` с размером, весом и трекингом.
+        """
         f = QFont(mono_family if self.monospace else family, self.size_pt)
         f.setWeight(self._map_qt_weight(self.weight))
         if self.letter_spacing:
@@ -106,6 +115,16 @@ class TauFontRegistry:
         return cls._instance
 
     def register_font_file(self, path: Path | str) -> List[str]:
+        """Регистрирует файл шрифта (``.ttf`` или ``.otf``) в ``QFontDatabase``.
+
+        Повторная регистрация того же файла возвращает кэшированный список семейств.
+
+        Args:
+            path: Путь к файлу шрифта на диске.
+
+        Returns:
+            Список зарегистрированных имён семейств шрифтов (пустой при ошибке).
+        """
         p = Path(path)
         if not p.exists():
             return []

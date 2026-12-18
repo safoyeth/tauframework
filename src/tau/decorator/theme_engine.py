@@ -36,6 +36,14 @@ class TauThemeEngine(QObject):
         return self._theme
 
     def compile_qss(self, theme: Optional[TauThemeSpec] = None) -> str:
+        """Компилирует полную таблицу стилей QSS из токенов темы, переопределений и ``custom_qss``.
+
+        Args:
+            theme: Спецификация темы. Если не передана, используется активная тема движка.
+
+        Returns:
+            Готовая строка QSS для применения к ``QApplication``.
+        """
         t = theme or self._theme
         c = t.colors
         g = t.geometry
@@ -172,6 +180,17 @@ class TauThemeEngine(QObject):
         return "\n".join(parts)
 
     def apply_theme(self, theme: TauThemeSpec, app: Optional[QApplication] = None) -> str:
+        """Применяет тему на уровне всего ``QApplication`` одним вызовом ``setStyleSheet``.
+
+        После применения испускает сигнал ``theme_changed``.
+
+        Args:
+            theme: Новая спецификация темы.
+            app: Экземпляр ``QApplication`` (по умолчанию ``QApplication.instance()``).
+
+        Returns:
+            Скомпилированный текст QSS.
+        """
         self._theme = theme
         qss = self.compile_qss(theme)
         target_app = app or QApplication.instance()

@@ -35,3 +35,18 @@
 
 ### Следующий шаг (Шаг 2)
 - Уровень 1 (Базовые атомы): `TauBadge`, `TauChip`, `TauButton`, `TauIconButton`, `TauSwitch`, `TauSlider` + добавление интерактивной витрины (Gallery) в `Tau Studio`.
+
+---
+
+## Шаг 1.5 — Локальный ReadTheDocs (Sphinx Alabaster) и стандарт документирования
+**Дата:** 2026-12-18
+
+### Что сделано
+1. Настроен Sphinx с классической темой **Alabaster** (в стиле документации Python `requests` / `Flask`) и поддержкой `autodoc`, `napoleon`, `viewcode` и `myst-parser`:
+   - добавлены файлы `docs/conf.py`, `docs/index.rst`, `docs/architecture.rst`, `docs/studio.rst`, `docs/api.rst`, `docs/devlog.rst` и `.readthedocs.yaml`;
+   - добавлены optional-зависимости `[docs]` в `pyproject.toml`.
+2. Добавлен скрипт `scripts/serve_docs.sh` для пересборки HTML и локального запуска сервера документации (`http://127.0.0.1:8088/`).
+3. Расширены Google-style docstrings в модулях ядра (`typography`, `theme_engine`, `decorator`, `data_mediator`).
+4. Закреплены правила проекта: подробное комментирование кода и полное отсутствие эмодзи в коде, документации и журнале.
+5. Документация собрана в `docs/_build/html`, все автотесты (`pytest`) пройдены.
+

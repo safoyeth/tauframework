@@ -38,11 +38,21 @@ class TauDataMediator(QObject):
         return self._source
 
     def set_source(self, source: Any) -> None:
+        """Устанавливает новый источник данных и пересчитывает все привязанные бейджи.
+
+        Args:
+            source: ``FluxMonad``, ``pandas.DataFrame``, список словарей или произвольная коллекция.
+        """
         self._source = source
         self.data_updated.emit(source)
         self.recompute_badges()
 
     def bind_badge(self, binding: TauBadgeBinding) -> None:
+        """Регистрирует правило расчёта бейджа и немедленно вычисляет его значение.
+
+        Args:
+            binding: Описание бейджа (идентификатор, функция-вычислитель, вариант и форма).
+        """
         self._badge_bindings[binding.badge_id] = binding
         self.recompute_badges()
 

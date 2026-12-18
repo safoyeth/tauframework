@@ -20,6 +20,19 @@ class TauDecorator:
         size: Optional[str] = None,
         design_system: Optional[str] = None,
     ) -> QWidget:
+        """Назначает виджету динамические свойства Tau и выполняет ``polish`` стиля.
+
+        Args:
+            widget: Целевой виджет Qt.
+            component: Имя компонента для покомпонентных переопределений темы.
+            variant: Семантический вариант (``default``, ``accent``, ``success``, ``warning``, ``error``, ``info``).
+            shape: Форма (``rect``, ``pill``, ``square``, ``round``).
+            size: Размер (``xs``, ``sm``, ``md``, ``lg``).
+            design_system: Явное переопределение дизайн-системы для виджета.
+
+        Returns:
+            Тот же виджет для удобной цепочки вызовов.
+        """
         if component is not None:
             widget.setProperty("tauComponent", component)
         if variant is not None:
