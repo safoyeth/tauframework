@@ -98,5 +98,21 @@
 ### Следующий шаг (Шаг 4)
 - Уровень 3 (Обратная связь и контейнеры): `TauCard`, `TauAlert`, `TauToast`, `TauDialog` (`Confirm / Prompt`), `TauDrawer` (выезжающая шторка) и `TauTableView` с `TauDataMediator` / делегатами.
 
+---
+
+## Шаг 4 — Интерактивный `TauWorkbench` (Конструктор виджетов по 7 слоям + Моя библиотека Tau)
+**Дата:** 2026-12-18
+
+### Что сделано
+1. Расширен `TauComponentBlueprint` и `TauGenerator` (`src/tau/inspector/generator.py`):
+   - добавлены полные параметры всех слоёв (текст, иконки `icon_name`/`active_icon_name`, `icon_only`, размеры `width_px`/`height_px`, `border_radius`, кастомные цвета, QSS, эффекты клика, звуки `TauCompositor`, `checkable`, пользовательские сигналы `pyqtSignal`);
+   - добавлены `list_library()` и `load_component_class()` для динамической подгрузки (hot-reload) сохранённых виджетов.
+2. Создан интерактивный станок **`TauWorkbench`** (`src/tau/studio/workbench.py`) и установлен главной вкладкой №1 в `Tau Studio`:
+   - слева: выбор сырого базового Qt-виджета (`QPushButton`, `QLineEdit`, `QLabel`, `QSlider`, `QCheckBox`, `QFrame`) и список **«Моя библиотека Tau»** (все сохранённые вами компоненты);
+   - в центре: **Живая сцена (Live Stage)** для мгновенного тестирования кликов, звуков и анимаций + поле имени класса (например, `TauRoundButton`) + кнопка сохранения в библиотеку + живой Python-код и лог событий;
+   - справа: панель 7 слоёв (**1. Decorator**, **2. Animator**, **3. Compositor**, **4. Orchestrator & Data**) с мгновенным обновлением виджета на сцене.
+3. Добавлен сквозной автотест `tests/test_step4_workbench.py` (создание `TauRoundButton` 48x48 из `QPushButton`, сохранение в библиотеку, динамический импорт и инстанцирование).
+
+
 
 

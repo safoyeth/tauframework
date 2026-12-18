@@ -43,6 +43,7 @@ from tau.widgets.combinators import TauButtonPanel
 from tau.widgets.foundation import TauDivider, TauLabel, TauSurface
 from tau.widgets.inputs import TauPasswordField, TauSearchField, TauSelectField, TauTextField
 from tau.widgets.navigation import TauTabsWithBadges
+from tau.studio.workbench import TauWorkbench
 
 
 class TauStudioWindow(QMainWindow):
@@ -98,15 +99,16 @@ class TauStudioWindow(QMainWindow):
         hl.addWidget(self.btn_guideline)
         root.addWidget(header)
 
-        # Вкладки студии
+        # Вкладки студии (главная — живой Workbench конструктора виджетов)
         self.tabs = QTabWidget(central)
-        self.tabs.addTab(self._build_gallery_tab(), "1. Gallery (Атомы)")
-        self.tabs.addTab(self._build_typography_tab(), "2. Типографика и шрифты")
-        self.tabs.addTab(self._build_theme_tab(), "3. Конструктор тем & QSS")
-        self.tabs.addTab(self._build_animator_tab(), "4. Animation Lab")
-        self.tabs.addTab(self._build_sound_tab(), "5. Sound Lab")
-        self.tabs.addTab(self._build_combinator_tab(), "6. Combinator & Data")
-        self.tabs.addTab(self._build_generator_tab(), "7. Генератор (New -> Atom)")
+        self.workbench = TauWorkbench(parent=self.tabs)
+        self.tabs.addTab(self.workbench, "1. Workbench (Конструктор)")
+        self.tabs.addTab(self._build_gallery_tab(), "2. Gallery (Компоненты)")
+        self.tabs.addTab(self._build_typography_tab(), "3. Типографика и шрифты")
+        self.tabs.addTab(self._build_theme_tab(), "4. Конструктор тем & QSS")
+        self.tabs.addTab(self._build_animator_tab(), "5. Animation Lab")
+        self.tabs.addTab(self._build_sound_tab(), "6. Sound Lab")
+        self.tabs.addTab(self._build_combinator_tab(), "7. Combinator & Data")
         self.tabs.addTab(self._build_xray_tab(), "8. X-Ray Инспектор")
         root.addWidget(self.tabs, 1)
 
