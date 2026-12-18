@@ -113,6 +113,23 @@
    - справа: панель 7 слоёв (**1. Decorator**, **2. Animator**, **3. Compositor**, **4. Orchestrator & Data**) с мгновенным обновлением виджета на сцене.
 3. Добавлен сквозной автотест `tests/test_step4_workbench.py` (создание `TauRoundButton` 48x48 из `QPushButton`, сохранение в библиотеку, динамический импорт и инстанцирование).
 
+---
+
+## Шаг 5 — Метафреймворк-возможности `TauWorkbench`: градиенты, QSS по состояниям, триггерные анимации, пикер иконок и Qt Signals/Slots/Wiring
+**Дата:** 2026-12-18
+
+### Что сделано
+1. Апгрейд слоя `TauAnimator` (`src/tau/animator/animator.py`):
+   - добавлены раздельные пресеты на триггеры `hover_preset`, `click_preset`, `show_preset`;
+   - реализованы эффекты `fade`, `pulse`, `glow` (`QGraphicsDropShadowEffect`), `lift` и `shake` с автоматической обработкой `Enter`/`Leave`/`MouseButtonPress`/`Show` через `eventFilter`.
+2. Апгрейд `TauComponentBlueprint` и `TauGenerator` (`src/tau/inspector/generator.py`):
+   - добавлены `TauGradientSpec` (`qlineargradient` / `qradialgradient`), `TauStateQssSpec` (`:normal`, `:hover`, `:pressed`, `:checked`, `:disabled`, `:focus`), `TauSlotSpec` (`@pyqtSlot`) и `TauWiringRule` (`сигнал -> слот / sound:... / anim:...`);
+   - добавлена поддержка универсальных иконок: `qtawesome`, стандартных иконок Qt (`qt:SP_*`) и локальных `.svg`/`.png`.
+3. Создан визуальный пикер иконок `TauIconPickerDialog` (`src/tau/studio/icon_picker.py`) с поиском по `QtAwesome`, `QStyle.StandardPixmap` и выбором файла.
+4. Расширен `TauWorkbench` (`src/tau/studio/workbench.py`): конструктор градиентов, редактор QSS по псевдосостояниям, раздельный редактор анимаций `hover/click/show`, автоматическая интроспекция нативных Qt-сигналов через `QMetaObject`, редакторы пользовательских слотов и связей (`Wiring`), а также отдельная вкладка предпросмотра скомпилированного QSS.
+5. Добавлен сквозной тест `tests/test_step5_metaframework.py` и обновлена документация Sphinx Alabaster.
+
+
 
 
 
